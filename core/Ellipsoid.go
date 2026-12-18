@@ -148,7 +148,7 @@ func (e *Ellipsoid) doCalcParams(a float64, es float64) error {
 	P.E2s = P.E2 * P.E2
 
 	/* third eccentricity */
-	if 0 != P.Alpha {
+	if P.Alpha != 0 {
 		P.E3 = math.Sin(P.Alpha) / math.Sqrt(2-math.Sin(P.Alpha)*math.Sin(P.Alpha))
 	} else {
 		P.E3 = 0
@@ -157,7 +157,7 @@ func (e *Ellipsoid) doCalcParams(a float64, es float64) error {
 	P.E3s = P.E3 * P.E3
 
 	/* flattening */
-	if 0 == P.F {
+	if P.F == 0 {
 		P.F = 1 - math.Cos(P.Alpha) /* = 1 - sqrt (1 - PIN->es); */
 	}
 	P.Rf = math.MaxFloat64
@@ -183,7 +183,7 @@ func (e *Ellipsoid) doCalcParams(a float64, es float64) error {
 	}
 
 	/* ...and a few more */
-	if 0 == P.B {
+	if P.B == 0 {
 		P.B = (1 - P.F) * P.A
 	}
 	P.Rb = 1. / P.B

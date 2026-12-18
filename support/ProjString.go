@@ -87,12 +87,12 @@ func NewProjString(source string) (*ProjString, error) {
 
 // handle extra whitespace in lines like "  +proj = merc   x = 1.2  "
 func collapse(s string) string {
-	re_leadclose_whtsp := regexp.MustCompile(`^[\s\p{Zs}]+|[\s\p{Zs}]+$`)
-	re_inside_whtsp := regexp.MustCompile(`[\s\p{Zs}]{2,}`)
-	re_equal_whtsp := regexp.MustCompile(`\s?[=]\s?`)
-	s = re_leadclose_whtsp.ReplaceAllString(s, "")
-	s = re_inside_whtsp.ReplaceAllString(s, " ")
-	s = re_equal_whtsp.ReplaceAllString(s, "=")
+	reLeadcloseWhtsp := regexp.MustCompile(`^[\s\p{Zs}]+|[\s\p{Zs}]+$`)
+	reInsideWhtsp := regexp.MustCompile(`[\s\p{Zs}]{2,}`)
+	reEqualWhtsp := regexp.MustCompile(`\s?[=]\s?`)
+	s = reLeadcloseWhtsp.ReplaceAllString(s, "")
+	s = reInsideWhtsp.ReplaceAllString(s, " ")
+	s = reEqualWhtsp.ReplaceAllString(s, "=")
 
 	return s
 }

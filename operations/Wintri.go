@@ -128,8 +128,7 @@ func (op *Wintri) Inverse(xy *core.CoordXY) (*core.CoordLP, error) {
 		testLP1 := core.CoordLP{Phi: phi + delta, Lam: lam}
 		testXY1, err1 := op.Forward(&testLP1)
 		if err1 != nil {
-			delta *= 0.5
-			continue
+			return nil, err1
 		}
 		dxdPhi := (testXY1.X - testXY.X) / delta
 		dydPhi := (testXY1.Y - testXY.Y) / delta
@@ -137,8 +136,7 @@ func (op *Wintri) Inverse(xy *core.CoordXY) (*core.CoordLP, error) {
 		testLP2 := core.CoordLP{Phi: phi, Lam: lam + delta}
 		testXY2, err2 := op.Forward(&testLP2)
 		if err2 != nil {
-			delta *= 0.5
-			continue
+			return nil, err2
 		}
 		dxdLam := (testXY2.X - testXY.X) / delta
 		dydLam := (testXY2.Y - testXY.Y) / delta

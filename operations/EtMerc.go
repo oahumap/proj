@@ -120,66 +120,6 @@ func gatg(p1 []float64, lenP1 int, B float64) float64 {
 	return (B + h*math.Sin(2*B))
 }
 
-/* Complex Clenshaw summation */
-func clenS(a []float64, lenA int, argR float64, argI float64, R *float64, I *float64) float64 {
-	// TODO: review translation
-	var ai int
-	var r, i, hr, hr1, hr2, hi, hi1, hi2 float64
-	var sinArgR, cosArgR, sinhArgI, coshArgI float64
-
-	/* arguments */
-	ai = lenA
-	sinArgR, cosArgR = math.Sincos(argR)
-	sinhArgI = math.Sinh(argI)
-	coshArgI = math.Cosh(argI)
-	r = 2 * cosArgR * coshArgI
-	i = -2 * sinArgR * sinhArgI
-
-	/* summation loop */
-	hi1 = 0.0
-	hr1 = 0.0
-	hi = 0.0
-	ai--
-	hr = a[ai]
-	for ai != 0 {
-		hr2 = hr1
-		hi2 = hi1
-		hr1 = hr
-		hi1 = hi
-		ai--
-		hr = -hr2 + r*hr1 - i*hi1 + a[ai]
-		hi = -hi2 + i*hr1 + r*hi1
-	}
-
-	r = sinArgR * coshArgI
-	i = cosArgR * sinhArgI
-	*R = r*hr - i*hi
-	*I = r*hi + i*hr
-	return *R
-}
-
-/* Real Clenshaw summation */
-func clens(a []float64, lenA int, argR float64) float64 {
-	var ai int
-	var r, hr, hr1, hr2, cosArgR float64
-
-	ai = lenA
-	cosArgR = math.Cos(argR)
-	r = 2 * cosArgR
-
-	/* summation loop */
-	hr1 = 0
-	ai--
-	hr = a[ai]
-	for ai != 0 {
-		hr2 = hr1
-		hr1 = hr
-		ai--
-		hr = -hr2 + r*hr1 + a[ai]
-	}
-	return math.Sin(argR) * hr
-}
-
 //---------------------------------------------------------------------------
 
 // Forward operation -- Ellipsoidal, forward
@@ -203,7 +143,10 @@ func (op *EtMerc) Forward(lp *core.CoordLP) (*core.CoordXY, error) {
 
 	/* compl. sph. N, E -> ell. norm. N, E */
 	Ce = asinhy(math.Tan(Ce)) /* Replaces: Ce  = log(tan(FORTPI + Ce*0.5)); */
-	Cn += clenS(Q.gtu[:], etmercOrder, 2*Cn, 2*Ce, &dCn, &dCe)
+	sinArgR, cosArgR := math.Sincos(2 * Cn)
+	sinhArgI := math.Sinh(2 * Ce)
+	coshArgI := math.Cosh(2 * Ce)
+	Cn += support.ClenshawCompl(Q.gtu[:], sinArgR, cosArgR, sinhArgI, coshArgI, &dCn, &dCe)
 	Ce += dCe
 	if math.Abs(Ce) <= 2.623395162778 {
 		xy.Y = Q.Qn*Cn + Q.Zb /* Northing */
@@ -231,7 +174,10 @@ func (op *EtMerc) Inverse(xy *core.CoordXY) (*core.CoordLP, error) {
 
 	if math.Abs(Ce) <= 2.623395162778 { /* 150 degrees */
 		/* norm. N, E -> compl. sph. LAT, LNG */
-		Cn += clenS(Q.utg[:], etmercOrder, 2*Cn, 2*Ce, &dCn, &dCe)
+		sinArgR, cosArgR := math.Sincos(2 * Cn)
+		sinhArgI := math.Sinh(2 * Ce)
+		coshArgI := math.Cosh(2 * Ce)
+		Cn += support.ClenshawCompl(Q.utg[:], sinArgR, cosArgR, sinhArgI, coshArgI, &dCn, &dCe)
 		Ce += dCe
 		Ce = math.Atan(math.Sinh(Ce)) /* Replaces: Ce = 2*(atan(exp(Ce)) - FORTPI); */
 		/* compl. sph. LAT -> Gaussian LAT, LNG */
@@ -330,7 +276,7 @@ func (op *EtMerc) setup(sys *core.System) error {
 	Z = gatg(op.cbg[:], etmercOrder, sys.Phi0)
 	/* Origin northing minus true northing at the origin latitude */
 	/* i.e. true northing = N - P->Zb                         */
-	op.Zb = -op.Qn * (Z + clens(op.gtu[:], etmercOrder, 2*Z))
+	op.Zb = -op.Qn * (Z + support.ClenshawReal(op.gtu[:], etmercOrder, 2*Z))
 
 	return nil
 }
