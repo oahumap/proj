@@ -95,8 +95,8 @@ func (p *Projection) Inverse(input []float64) ([]float64, error) {
 	return p.conv.inverse(input)
 }
 
-func NewWGS84CRS() (*Projection, error) {
-	return NewProjection(
+func NewWGS84CRS() *Projection {
+	p, _ := NewProjection(
 		"4326",
 		"WGS 84",
 		"+proj=longlat +ellps=WGS84 +datum=WGS84 +no_defs",
@@ -113,4 +113,5 @@ func NewWGS84CRS() (*Projection, error) {
   PRIMEM["Greenwich",0.0],
   UNIT["Degree",0.0174532925199433]]`,
 	)
+	return p
 }
