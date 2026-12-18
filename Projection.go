@@ -94,3 +94,23 @@ func (p *Projection) Convert(input []float64) ([]float64, error) {
 func (p *Projection) Inverse(input []float64) ([]float64, error) {
 	return p.conv.inverse(input)
 }
+
+func WGS84CRS() *Projection {
+	return &Projection{
+		Code:  "4326",
+		Name:  "WGS 84",
+		Proj4: "+proj=longlat +ellps=WGS84 +datum=WGS84 +no_defs",
+		OGCWKT: `GEOGCS["WGS 84",
+  DATUM["WGS_1984",
+    SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],
+    AUTHORITY["EPSG","6326"]],
+  PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],
+  UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],
+  AUTHORITY["EPSG","4326"]]`,
+		ESRIWKT: `GEOGCS["GCS_WGS_1984",
+  DATUM["D_WGS_1984",
+    SPHEROID["WGS_1984",6378137.0,298.257223563]],
+  PRIMEM["Greenwich",0.0],
+  UNIT["Degree",0.0174532925199433]]`,
+	}
+}
