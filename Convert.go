@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 
 	"github.com/oahumap/proj/core"
 	"github.com/oahumap/proj/support"
@@ -21,6 +22,10 @@ import (
 
 // EPSGCode is the enum type for coordinate systems
 type EPSGCode int
+
+func (c EPSGCode) String() string {
+	return strconv.Itoa(int(c))
+}
 
 // Supported EPSG codes
 const (
