@@ -146,25 +146,19 @@ func TestEnsureRaisedError(t *testing.T) {
 	tests := map[string]testcase{
 		"3857 out of bounds WGS84": {
 			op:          "convert",
-			epsgCode:    "3857",
+			epsgCode:    projStrings["3857"],
 			pt:          []float64{-180.0, 90.0},
 			expectedErr: "tolerance condition error",
 		},
-		"4326 not supported as source srid": {
-			op:          "convert",
-			epsgCode:    "4326",
-			pt:          []float64{0, 0},
-			expectedErr: "epsg code is not a supported projection",
-		},
 		"convert bad point count": {
 			op:          "convert",
-			epsgCode:    "3395",
+			epsgCode:    projStrings["3395"],
 			pt:          []float64{-180.0, 90.0, 11.0},
 			expectedErr: "input array of lon/lat values must be an even number",
 		},
 		"inverse bad point count": {
 			op:          "inverse",
-			epsgCode:    "3395",
+			epsgCode:    projStrings["3395"],
 			pt:          []float64{-180.0, 90.0, 11.0},
 			expectedErr: "input array of x/y values must be an even number",
 		},
@@ -181,22 +175,10 @@ func ExampleConvert() {
 		-77.625583, 38.833846,
 	}
 
-	xy, err := proj.Convert("3395", dd)
+	xy, err := proj.Convert(projStrings["3395"], dd)
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Printf("%.2f, %.2f\n", xy[0], xy[1])
-	// Output: -8641240.37, 4671101.60
+	fmt.Printf("%.2f, %.2f\n", xy[0], xy[1]) // Output: -8641240.37, 4671101.60
 }
-
-// func TestIsSupported(t *testing.T) {
-// 	proj.IsProjectionSupported(28992)  // Should be supported
-// 	proj.IsProjectionSupported(999999) // Should not be supported
-// }
-
-// func TestConvertProj4String(t *testing.T) {
-// 	out, err := proj.GetInfoFromEPSG("2154")
-// 	assert.NoError(t, err)
-// 	fmt.Printf("Proj4: %s\n", out.Proj4)
-// }

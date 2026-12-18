@@ -8,7 +8,6 @@
 package proj
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -47,12 +46,6 @@ const (
 // If the proj4 string represents WGS84 or a geographic coordinate system,
 // returns the input coordinates unchanged.
 func Convert(proj4 string, input []float64) ([]float64, error) {
-	if isGeographicSystem(proj4) {
-		result := make([]float64, len(input))
-		copy(result, input)
-		return result, nil
-	}
-
 	conv, err := newConversion(proj4)
 	if err != nil {
 		return nil, err
@@ -77,68 +70,6 @@ func Inverse(proj4 string, input []float64) ([]float64, error) {
 	}
 
 	return conv.inverse(input)
-}
-
-type Projection struct {
-	Code    string
-	Name    string
-	Proj4   string
-	OGCWKT  string
-	ESRIWKT string
-}
-
-// GetInfoFromEPSG retrieves the info for a given EPSG code from epsg.io.
-// It validates also if the proj4 string is supported by the library.
-func GetInfoFromEPSG(epsg string) (*Projection, error) {
-	proj4Str, err := getFromEPSGAPI(epsg, "proj4")
-	if err != nil {
-		return nil, err
-	}
-	ps, err := support.NewProjString(proj4Str)
-	if err != nil {
-		return nil, err
-	}
-
-	ogcWKT, err := getFromEPSGAPI(epsg, "prettywkt")
-	if err != nil {
-		return nil, err
-	}
-	esriWKT, err := getFromEPSGAPI(epsg, "esriwkt")
-	if err != nil {
-		return nil, err
-	}
-	jsonStr, err := getFromEPSGAPI(epsg, "json")
-	if err != nil {
-		return nil, err
-	}
-
-	// Parse the JSON string into a map
-	var jsonData map[string]any
-	err = json.Unmarshal([]byte(jsonStr), &jsonData)
-	if err != nil {
-		return nil, err
-	}
-
-	_, _, err = core.NewSystem(ps)
-	if err != nil {
-		return nil, err
-	}
-
-	// Extract name from JSON data
-	name := ""
-	if nameValue, ok := jsonData["name"]; ok {
-		if nameStr, ok := nameValue.(string); ok {
-			name = nameStr
-		}
-	}
-
-	return &Projection{
-		Code:    epsg,
-		Name:    name,
-		Proj4:   proj4Str,
-		OGCWKT:  ogcWKT,
-		ESRIWKT: esriWKT,
-	}, nil
 }
 
 func getFromEPSGAPI(epsg, what string) (string, error) {
@@ -175,6 +106,7 @@ type conversion struct {
 	system     *core.System
 	operation  core.IOperation
 	converter  core.IConvertLPToXY
+	isGeo      bool
 }
 
 // newConversion creates a conversion object for the destination systems.
@@ -184,13 +116,17 @@ func newConversion(proj4 string) (*conversion, error) {
 		return nil, err
 	}
 
+	if isGeographicSystem(proj4) {
+		return &conversion{isGeo: true, projString: ps}, nil
+	}
+
 	sys, opx, err := core.NewSystem(ps)
 	if err != nil {
 		return nil, err
 	}
 
 	if !opx.GetDescription().IsConvertLPToXY() {
-		return nil, fmt.Errorf("projection type is not supported")
+		return nil, fmt.Errorf("projection type is not supported for conversion")
 	}
 
 	conv := &conversion{
@@ -198,6 +134,7 @@ func newConversion(proj4 string) (*conversion, error) {
 		system:     sys,
 		operation:  opx,
 		converter:  opx.(core.IConvertLPToXY),
+		isGeo:      false,
 	}
 
 	return conv, nil
@@ -205,8 +142,10 @@ func newConversion(proj4 string) (*conversion, error) {
 
 // convert performs the projection on the given input points
 func (conv *conversion) convert(input []float64) ([]float64, error) {
-	if conv == nil || conv.converter == nil {
-		return nil, fmt.Errorf("conversion not initialized")
+	if conv.isGeo {
+		result := make([]float64, len(input))
+		copy(result, input)
+		return result, nil
 	}
 
 	if len(input)%2 != 0 {
@@ -234,8 +173,8 @@ func (conv *conversion) convert(input []float64) ([]float64, error) {
 }
 
 func (conv *conversion) inverse(input []float64) ([]float64, error) {
-	if conv == nil || conv.converter == nil {
-		return nil, fmt.Errorf("conversion not initialized")
+	if conv.isGeo {
+		return nil, fmt.Errorf("cannot perform inverse on a geographic system")
 	}
 
 	if len(input)%2 != 0 {
